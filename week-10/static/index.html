@@ -1,0 +1,293 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Experiment 10 - Transformer Comparison</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f2f5fa;
+            margin: 0;
+            padding: 30px;
+            color: #222;
+        }
+
+        .container {
+            max-width: 950px;
+            margin: auto;
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px #0001;
+        }
+
+        h1, h2 {
+            text-align: center;
+            color: #263b70;
+        }
+
+        label {
+            display: block;
+            margin-top: 18px;
+            font-weight: bold;
+        }
+
+        input, textarea {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 12px;
+            margin-top: 8px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-size: 15px;
+        }
+
+        textarea {
+            min-height: 75px;
+            resize: vertical;
+        }
+
+        button {
+            background: #304c91;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            margin: 15px 8px 10px 0;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 15px;
+        }
+
+        button:hover {
+            background: #1c3268;
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: wait;
+        }
+
+        .results {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .model {
+            background: #f3f6fc;
+            padding: 16px;
+            border-radius: 8px;
+            border-left: 4px solid #304c91;
+            overflow-wrap: anywhere;
+        }
+
+        .model h3 {
+            color: #304c91;
+        }
+
+        pre {
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+        }
+
+        #status {
+            color: #555;
+            margin-top: 12px;
+        }
+
+        .golden {
+            margin-top: 25px;
+            padding: 15px;
+            background: #f3f6fc;
+            border-radius: 8px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+
+        th, td {
+            border: 1px solid #ccc;
+            padding: 9px;
+            text-align: left;
+        }
+
+        th {
+            background: #304c91;
+            color: white;
+        }
+    </style>
+</head>
+
+<body>
+<div class="container">
+
+    <h1>Experiment 10</h1>
+    <h2>BERT vs DistilGPT-2 vs Flan-T5</h2>
+
+    <p>Compare three Transformer models using DSA questions.</p>
+
+    <label>BERT Sentence (include [MASK]):</label>
+    <textarea id="bertText">The data structure that uses LIFO order is a [MASK].</textarea>
+
+    <label>Question for GPT-2 and Flan-T5:</label>
+    <input id="question" value="Which data structure uses LIFO order?">
+
+    <label>Optional Context:</label>
+    <textarea id="context" placeholder="Enter additional information (optional)"></textarea>
+
+    <button id="compareBtn" onclick="compareModels()">Compare Models</button>
+    <button id="goldenBtn" onclick="runGolden()">Run Golden Test</button>
+
+    <p id="status"></p>
+
+    <div class="results" id="results"></div>
+
+    <div class="golden" id="goldenResults" style="display:none;">
+        <h2>Golden Test Results</h2>
+        <div id="scores"></div>
+        <div id="tableResults"></div>
+    </div>
+
+</div>
+
+<script>
+async function compareModels() {
+    const button = document.getElementById("compareBtn");
+    const status = document.getElementById("status");
+    const results = document.getElementById("results");
+
+    button.disabled = true;
+    status.textContent = "Loading model responses...";
+    results.innerHTML = "";
+
+    const data = {
+        bert_text: document.getElementById("bertText").value,
+        text: document.getElementById("question").value,
+        context: document.getElementById("context").value || null
+    };
+
+    try {
+        const response = await fetch("/compare", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify(data)
+        });
+
+        if (!response.ok) {
+            throw new Error(await response.text());
+        }
+
+        const result = await response.json();
+
+        const cards = [
+            {
+                name: "BERT",
+                answer: result.bert,
+                time: result.bert_ms
+            },
+            {
+                name: "DistilGPT-2",
+                answer: result.gpt2,
+                time: result.gpt2_ms
+            },
+            {
+                name: "Flan-T5",
+                answer: result.flan,
+                time: result.flan_ms
+            }
+        ];
+
+        cards.forEach(model => {
+            const card = document.createElement("div");
+            card.className = "model";
+
+            const heading = document.createElement("h3");
+            heading.textContent = model.name;
+
+            const answer = document.createElement("pre");
+            answer.textContent = JSON.stringify(model.answer, null, 2);
+
+            const timing = document.createElement("p");
+            timing.textContent = "Execution Time: " + model.time + " ms";
+
+            card.append(heading, answer, timing);
+            results.appendChild(card);
+        });
+
+        status.textContent = "Comparison completed successfully!";
+
+    } catch (error) {
+        status.textContent = "Error: " + error.message;
+    } finally {
+        button.disabled = false;
+    }
+}
+
+async function runGolden() {
+    const button = document.getElementById("goldenBtn");
+    const status = document.getElementById("status");
+    const output = document.getElementById("goldenResults");
+
+    button.disabled = true;
+    status.textContent = "Running golden test. Please wait...";
+    output.style.display = "block";
+
+    try {
+        const response = await fetch("/golden");
+
+        if (!response.ok) {
+            throw new Error(await response.text());
+        }
+
+        const data = await response.json();
+
+        document.getElementById("scores").textContent =
+            "BERT: " + data.score.bert + "/" + data.total +
+            " | DistilGPT-2: " + data.score.gpt2 + "/" + data.total +
+            " | Flan-T5: " + data.score.flan + "/" + data.total;
+
+        const table = document.createElement("table");
+        const header = document.createElement("tr");
+
+        ["Question", "Expected", "BERT", "GPT-2", "Flan-T5"].forEach(name => {
+            const th = document.createElement("th");
+            th.textContent = name;
+            header.appendChild(th);
+        });
+
+        table.appendChild(header);
+
+        data.rows.forEach(row => {
+            const tr = document.createElement("tr");
+
+            [row.question, row.expected, row.bert, row.gpt2, row.flan]
+                .forEach(value => {
+                    const td = document.createElement("td");
+                    td.textContent = value;
+                    tr.appendChild(td);
+                });
+
+            table.appendChild(tr);
+        });
+
+        const tableResults = document.getElementById("tableResults");
+        tableResults.replaceChildren(table);
+
+        status.textContent = "Golden test completed!";
+
+    } catch (error) {
+        status.textContent = "Error: " + error.message;
+    } finally {
+        button.disabled = false;
+    }
+}
+</script>
+</body>
+</html>
