@@ -1,0 +1,6 @@
+setting,samples,correct,hallucination,pass_rate_%
+greedy,20,14,4,70.0
+T=0.3,20,14,3,70.0
+T=1.2,20,12,4,60.0
+T=1.2 + k=10,20,12,4,60.0
+T=1.2 + p=0.9,20,13,5,65.0

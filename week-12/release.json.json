@@ -1,0 +1,19 @@
+{
+  "project": "Week 12 - Skill 12",
+  "version": "0.2",
+  "status": "provisional",
+  "decision_record": "reports/ADR-001.md",
+  "default_generation": {
+    "strategy": "greedy",
+    "do_sample": false,
+    "temperature": null,
+    "top_k": null,
+    "top_p": null
+  },
+  "evidence": "data/sweep_summary.csv and data/sweep_raw.csv",
+  "limitations": [
+    "Unequal sample counts: greedy=10; other settings=20 each",
+    "Labels are automated and not manually reviewed",
+    "No per-answer latency values in the raw CSV"
+  ]
+}

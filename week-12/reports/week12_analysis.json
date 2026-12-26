@@ -1,0 +1,21 @@
+{
+  "project": "Week 12 - Skill 12",
+  "decision_candidate": "greedy",
+  "highest_reported_pass_rate_percent": 70.0,
+  "reported_correct": 7,
+  "reported_hallucinations": 2,
+  "raw_sample_counts": {
+    "T=0.3": 20,
+    "T=1.2": 20,
+    "T=1.2 + k=10": 20,
+    "T=1.2 + p=0.9": 20,
+    "greedy": 10
+  },
+  "equal_sample_sizes": false,
+  "limitations": [
+    "The greedy setting has 10 raw samples; each other setting has 20.",
+    "Labels in sweep_raw.csv are automated labels; reviewed_label is empty.",
+    "The raw CSV does not contain per-answer latency measurements."
+  ],
+  "recommendation": "Use greedy decoding (do_sample=False) as the provisional default because it has the highest reported pass rate. Run a balanced repeat with the same number of samples per setting before treating the result as final."
+}
